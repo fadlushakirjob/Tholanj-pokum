@@ -34,7 +34,12 @@ export function extractApiError(err: unknown, fallback = 'Something went wrong.'
       message?: string;
     };
     const data = anyErr.response?.data;
-    if (typeof data === 'string') return data;
+    if (typeof data === 'string') {
+      if (data.trim().startsWith('<')) {
+        return fallback;
+      }
+      return data;
+    }
     if (data && typeof data === 'object') {
       if (typeof data.detail === 'string') return data.detail;
       const firstKey = Object.keys(data)[0];
