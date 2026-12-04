@@ -121,8 +121,8 @@ export const SavingsCheckInModal: React.FC<SavingsCheckInModalProps> = ({
   const badge = statusBadge();
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-charcoal-700 bg-white dark:bg-charcoal-900 p-6 shadow-2xl animate-fade-slide-up max-h-[90vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm p-0 sm:p-4">
+      <div className="w-full max-w-md rounded-t-3xl sm:rounded-2xl border border-slate-200 dark:border-charcoal-700 bg-white dark:bg-charcoal-900 p-5 sm:p-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl animate-fade-slide-up max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div
@@ -208,6 +208,7 @@ export const SavingsCheckInModal: React.FC<SavingsCheckInModalProps> = ({
                   <input
                     required
                     type="number"
+                    inputMode="decimal"
                     step="0.01"
                     min="0.01"
                     value={decreaseAmount}
@@ -247,6 +248,7 @@ export const SavingsCheckInModal: React.FC<SavingsCheckInModalProps> = ({
                 <input
                   required
                   type="number"
+                  inputMode="decimal"
                   step="0.01"
                   min="0"
                   value={amount}

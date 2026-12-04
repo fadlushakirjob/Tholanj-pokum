@@ -126,7 +126,7 @@ export const DashboardPage: React.FC = () => {
         </div>
         <button
           onClick={() => setCheckInOpen(true)}
-          className="shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:bg-lime-400 dark:hover:bg-lime-300 px-4 py-2 text-xs font-bold text-white dark:text-charcoal-950 transition"
+          className="w-full md:w-auto shrink-0 rounded-xl bg-emerald-500 hover:bg-emerald-600 dark:bg-lime-400 dark:hover:bg-lime-300 px-4 py-2.5 text-xs font-bold text-white dark:text-charcoal-950 transition"
         >
           {savings.checked_in_today ? 'Update Today’s Savings' : 'Log Savings Check-in'}
         </button>

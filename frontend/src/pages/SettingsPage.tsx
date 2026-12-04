@@ -276,24 +276,30 @@ export const SettingsPage: React.FC = () => {
           </div>
           <input
             required
+            autoComplete="name"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Full name"
-            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-sm"
+            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-base sm:text-sm"
           />
           <input
             required
             type="email"
+            inputMode="email"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Email"
-            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-sm"
+            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-base sm:text-sm"
           />
           <input
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             placeholder="Phone (optional)"
-            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-sm"
+            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-base sm:text-sm"
           />
           <button
             type="submit"
@@ -313,28 +319,31 @@ export const SettingsPage: React.FC = () => {
           <input
             required
             type="password"
+            autoComplete="current-password"
             value={oldPassword}
             onChange={(e) => setOldPassword(e.target.value)}
             placeholder="Current password"
-            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-sm"
+            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-base sm:text-sm"
           />
           <input
             required
             minLength={8}
             type="password"
+            autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="New password"
-            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-sm"
+            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-base sm:text-sm"
           />
           <input
             required
             minLength={8}
             type="password"
+            autoComplete="new-password"
             value={confirmPassword}
             onChange={(e) => setConfirmPassword(e.target.value)}
             placeholder="Confirm new password"
-            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-sm"
+            className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3.5 py-2 text-base sm:text-sm"
           />
           <button
             type="submit"
@@ -359,11 +368,12 @@ export const SettingsPage: React.FC = () => {
             <input
               required
               type="number"
+              inputMode="decimal"
               min="0"
               step="0.01"
               value={salary}
               onChange={(e) => setSalary(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-sm font-mono"
+              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-base sm:text-sm font-mono"
             />
           </div>
           <div>
@@ -371,11 +381,12 @@ export const SettingsPage: React.FC = () => {
             <input
               required
               type="number"
+              inputMode="numeric"
               min="1"
               max="31"
               value={salaryDate}
               onChange={(e) => setSalaryDate(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-base sm:text-sm"
             />
           </div>
           <div>
@@ -383,11 +394,12 @@ export const SettingsPage: React.FC = () => {
             <input
               required
               type="number"
+              inputMode="decimal"
               min="0"
               step="0.01"
               value={savingsGoal}
               onChange={(e) => setSavingsGoal(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-sm font-mono"
+              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-base sm:text-sm font-mono"
             />
           </div>
           <div>
@@ -395,7 +407,7 @@ export const SettingsPage: React.FC = () => {
             <select
               value={currency}
               onChange={(e) => setCurrency(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-base sm:text-sm"
             >
               <option value="INR">INR (₹)</option>
               <option value="USD">USD ($)</option>
@@ -408,7 +420,7 @@ export const SettingsPage: React.FC = () => {
             <select
               value={budgetPeriod}
               onChange={(e) => setBudgetPeriod(e.target.value as BudgetPeriodType)}
-              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-base sm:text-sm"
             >
               <option value="calendar_month">Calendar Month</option>
               <option value="salary_cycle">Salary Cycle</option>

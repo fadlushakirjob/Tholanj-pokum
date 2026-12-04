@@ -264,7 +264,7 @@ export const BudgetsPage: React.FC = () => {
             <select
               value={catId}
               onChange={(e) => setCatId(Number(e.target.value))}
-              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2.5 text-sm"
+              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2.5 text-base sm:text-sm"
             >
               {categories.map((c) => (
                 <option key={c.id} value={c.id}>
@@ -278,12 +278,13 @@ export const BudgetsPage: React.FC = () => {
             <input
               required
               type="number"
+              inputMode="decimal"
               min="1"
               step="0.01"
               value={catAmount}
               onChange={(e) => setCatAmount(e.target.value)}
               placeholder="2000"
-              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2.5 text-sm font-mono"
+              className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2.5 text-base sm:text-sm font-mono"
             />
           </div>
           <button
@@ -323,25 +324,26 @@ export const BudgetsPage: React.FC = () => {
             <input
               required
               type="number"
+              inputMode="decimal"
               min="1"
               step="0.01"
               value={incAmount}
               onChange={(e) => setIncAmount(e.target.value)}
               placeholder="Amount"
-              className="rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-sm font-mono"
+              className="rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-base sm:text-sm font-mono"
             />
             <input
               required
               type="date"
               value={incDate}
               onChange={(e) => setIncDate(e.target.value)}
-              className="rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-sm"
+              className="rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-base sm:text-sm"
             />
             <input
               value={incNotes}
               onChange={(e) => setIncNotes(e.target.value)}
               placeholder="Notes (optional)"
-              className="sm:col-span-2 rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-sm"
+              className="sm:col-span-2 rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-2 text-base sm:text-sm"
             />
             <button
               type="submit"

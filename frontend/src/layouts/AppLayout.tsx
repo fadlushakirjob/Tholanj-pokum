@@ -28,7 +28,7 @@ export const AppLayout: React.FC = () => {
           onOpenNotifications={() => setNotifOpen(true)}
           onOpenAddExpense={() => setAddExpenseOpen(true)}
         />
-        <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8 pb-24 lg:pb-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 px-3.5 py-5 sm:px-6 lg:px-8 pb-28 lg:pb-8 max-w-7xl w-full mx-auto">
           <Outlet context={{ refreshSignal, triggerRefresh: () => setRefreshSignal((s) => s + 1) }} />
         </main>
       </div>

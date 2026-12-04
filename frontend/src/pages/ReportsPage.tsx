@@ -79,11 +79,11 @@ export const ReportsPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
           <select
             value={month}
             onChange={(e) => setMonth(Number(e.target.value))}
-            className="rounded-xl border border-slate-300 dark:border-charcoal-700 bg-white dark:bg-charcoal-900 px-3 py-2 text-sm"
+            className="w-full sm:w-auto rounded-xl border border-slate-300 dark:border-charcoal-700 bg-white dark:bg-charcoal-900 px-3 py-2 text-base sm:text-sm"
           >
             {Array.from({ length: 12 }).map((_, i) => (
               <option key={i + 1} value={i + 1}>
@@ -93,19 +93,20 @@ export const ReportsPage: React.FC = () => {
           </select>
           <input
             type="number"
+            inputMode="numeric"
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
-            className="w-24 rounded-xl border border-slate-300 dark:border-charcoal-700 bg-white dark:bg-charcoal-900 px-3 py-2 text-sm"
+            className="w-full sm:w-24 rounded-xl border border-slate-300 dark:border-charcoal-700 bg-white dark:bg-charcoal-900 px-3 py-2 text-base sm:text-sm"
           />
           <button
             onClick={handleCsvExport}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2 text-xs font-semibold text-emerald-400"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-emerald-600 dark:text-emerald-400"
           >
             <Download className="h-4 w-4" /> CSV
           </button>
           <button
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-semibold text-charcoal-950"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2.5 sm:py-2 text-xs font-semibold text-charcoal-950"
           >
             <Printer className="h-4 w-4" /> Print / PDF
           </button>

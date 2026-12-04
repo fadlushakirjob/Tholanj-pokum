@@ -70,11 +70,12 @@ export const OnboardingPage: React.FC = () => {
               <input
                 required
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="0.01"
                 value={salary}
                 onChange={(e) => setSalary(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-4 py-2.5 text-sm font-mono text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-4 py-2.5 text-base sm:text-sm font-mono text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
 
@@ -83,11 +84,12 @@ export const OnboardingPage: React.FC = () => {
               <input
                 required
                 type="number"
+                inputMode="decimal"
                 min="0"
                 step="0.01"
                 value={savingsGoal}
                 onChange={(e) => setSavingsGoal(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-4 py-2.5 text-sm font-mono text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-4 py-2.5 text-base sm:text-sm font-mono text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
               />
             </div>
           </div>

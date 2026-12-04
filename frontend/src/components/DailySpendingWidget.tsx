@@ -48,11 +48,11 @@ export const DailySpendingWidget: React.FC<DailySpendingWidgetProps> = ({
         </div>
       ) : (
         <div className="mt-3">
-          <div className="text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums">
+          <div className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tabular-nums leading-snug">
             You can safely spend{' '}
             <span className="text-emerald-600 dark:text-lime-400">{formatCurrency(dailyLimit, currency)}</span> per day
           </div>
-          <div className="mt-2 flex items-center gap-4 text-xs text-slate-500 dark:text-slate-400">
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1">
               <CalendarDays className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
               {remainingDays} days left in period
