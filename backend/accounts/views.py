@@ -1,3 +1,7 @@
+import base64
+import io
+
+from PIL import Image, ImageOps, UnidentifiedImageError
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
@@ -90,8 +94,26 @@ class LogoutView(APIView):
         return Response({'detail': 'Logged out successfully.'}, status=status.HTTP_200_OK)
 
 
+def _encode_profile_image(uploaded_file) -> str:
+    """Validate, EXIF-orient, resize, and encode an uploaded avatar image as a data URI."""
+    if uploaded_file.size > 5 * 1024 * 1024:
+        raise ValueError('Profile photo must be 5 MB or smaller.')
+    try:
+        img = Image.open(uploaded_file)
+        img = ImageOps.exif_transpose(img)
+        if img.mode not in ('RGB', 'RGBA'):
+            img = img.convert('RGBA' if 'A' in img.getbands() else 'RGB')
+        img.thumbnail((320, 320))
+        buf = io.BytesIO()
+        img.save(buf, format='WEBP', quality=82, method=4)
+        encoded = base64.b64encode(buf.getvalue()).decode('ascii')
+        return f'data:image/webp;base64,{encoded}'
+    except (UnidentifiedImageError, OSError):
+        raise ValueError('Upload a valid image file (PNG, JPG, or WebP).')
+
+
 class ProfileView(APIView):
-    """Retrieve or update the authenticated user's profile and optional profile photo."""
+    """Retrieve or update the authenticated user's profile and persistent profile photo."""
 
     permission_classes = [permissions.IsAuthenticated]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
@@ -103,6 +125,15 @@ class ProfileView(APIView):
     def patch(self, request):
         old_image = request.user.profile_image
         remove_flag = str(request.data.get('remove_profile_image', '')).lower() in ('true', '1', 'yes')
+        uploaded_file = request.FILES.get('profile_image')
+
+        # Validate uploaded image before saving scalar fields
+        new_image_data = None
+        if uploaded_file is not None:
+            try:
+                new_image_data = _encode_profile_image(uploaded_file)
+            except ValueError as exc:
+                return Response({'profile_image': [str(exc)]}, status=status.HTTP_400_BAD_REQUEST)
 
         serializer = UserProfileSerializer(
             request.user,
@@ -113,13 +144,18 @@ class ProfileView(APIView):
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        if remove_flag and not request.FILES.get('profile_image'):
+        if new_image_data is not None:
             if old_image:
                 old_image.delete(save=False)
             user.profile_image = None
-            user.save(update_fields=['profile_image'])
-        elif request.FILES.get('profile_image') and old_image and old_image.name != user.profile_image.name:
-            old_image.delete(save=False)
+            user.profile_image_data = new_image_data
+            user.save(update_fields=['profile_image', 'profile_image_data'])
+        elif remove_flag:
+            if old_image:
+                old_image.delete(save=False)
+            user.profile_image = None
+            user.profile_image_data = ''
+            user.save(update_fields=['profile_image', 'profile_image_data'])
 
         return Response(UserProfileSerializer(user, context={'request': request}).data)
 

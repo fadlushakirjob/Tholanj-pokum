@@ -30,7 +30,13 @@ class AuthenticationAndPermissionsTests(APITestCase):
         )
         self.assertEqual(up_resp.status_code, status.HTTP_200_OK)
         self.assertIsNotNone(up_resp.data['profile_image'])
+        self.assertTrue(up_resp.data['profile_image'].startswith('data:image/webp;base64,'))
         self.assertEqual(up_resp.data['full_name'], 'Photo Updated')
+
+        # Reload profile via GET to confirm persistent DB storage
+        get_resp = self.client.get('/api/auth/profile/')
+        self.assertEqual(get_resp.status_code, status.HTTP_200_OK)
+        self.assertEqual(get_resp.data['profile_image'], up_resp.data['profile_image'])
 
         rm_resp = self.client.patch(
             '/api/auth/profile/',

@@ -12,6 +12,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
     """Serializer for reading and updating the authenticated user's profile."""
 
     onboarding_completed = serializers.SerializerMethodField()
+    profile_image = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -24,12 +25,16 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'date_joined',
             'onboarding_completed',
         )
-        read_only_fields = ('id', 'date_joined', 'onboarding_completed')
+        read_only_fields = ('id', 'profile_image', 'date_joined', 'onboarding_completed')
 
-    def validate_profile_image(self, value):
-        if value and value.size > 5 * 1024 * 1024:
-            raise serializers.ValidationError('Profile photo must be 5 MB or smaller.')
-        return value
+    def get_profile_image(self, obj):
+        if obj.profile_image_data:
+            return obj.profile_image_data
+        if obj.profile_image:
+            request = self.context.get('request')
+            url = obj.profile_image.url
+            return request.build_absolute_uri(url) if request else url
+        return None
 
     def get_onboarding_completed(self, obj):
         profile = getattr(obj, 'financial_profile', None)

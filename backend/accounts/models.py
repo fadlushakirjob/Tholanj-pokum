@@ -36,6 +36,7 @@ class User(AbstractBaseUser, PermissionsMixin):
     full_name = models.CharField(max_length=150)
     phone = models.CharField(max_length=20, blank=True, default='')
     profile_image = models.ImageField(upload_to='avatars/%Y/%m/', null=True, blank=True)
+    profile_image_data = models.TextField(blank=True, default='')
     is_active = models.BooleanField(default=True)
     is_staff = models.BooleanField(default=False)
     date_joined = models.DateTimeField(auto_now_add=True)

@@ -16,9 +16,8 @@ export const SettingsPage: React.FC = () => {
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
-  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoUploading, setPhotoUploading] = useState(false);
   const [photoPreview, setPhotoPreview] = useState<string | null>(user?.profile_image || null);
-  const [removePhoto, setRemovePhoto] = useState(false);
 
   // Password
   const [oldPassword, setOldPassword] = useState('');
@@ -55,9 +54,7 @@ export const SettingsPage: React.FC = () => {
       setFullName(user.full_name);
       setEmail(user.email);
       setPhone(user.phone || '');
-      if (!photoFile && !removePhoto) {
-        setPhotoPreview(user.profile_image || null);
-      }
+      setPhotoPreview(user.profile_image || null);
     }
     if (financialProfile) {
       setSalary(financialProfile.monthly_salary);
@@ -73,41 +70,48 @@ export const SettingsPage: React.FC = () => {
     }
   }, [user, financialProfile]);
 
-  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (file.size > 5 * 1024 * 1024) {
       showToast('Profile photo must be 5 MB or smaller.', 'warning');
       return;
     }
-    setPhotoFile(file);
-    setRemovePhoto(false);
-    setPhotoPreview(URL.createObjectURL(file));
+    setPhotoUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append('profile_image', file);
+      const resp = await api.patch('/auth/profile/', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setPhotoPreview(resp.data.profile_image || null);
+      await refreshUser();
+      showToast('Profile photo saved!', 'success');
+    } catch (err) {
+      showToast(extractApiError(err, 'Failed to upload profile photo.'), 'error');
+    } finally {
+      setPhotoUploading(false);
+    }
   };
 
-  const handleRemovePhoto = () => {
-    setPhotoFile(null);
-    setPhotoPreview(null);
-    setRemovePhoto(true);
+  const handleRemovePhoto = async () => {
+    setPhotoUploading(true);
+    try {
+      await api.patch('/auth/profile/', { remove_profile_image: true });
+      setPhotoPreview(null);
+      await refreshUser();
+      showToast('Profile photo removed.', 'success');
+    } catch (err) {
+      showToast(extractApiError(err, 'Failed to remove profile photo.'), 'error');
+    } finally {
+      setPhotoUploading(false);
+    }
   };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      const formData = new FormData();
-      formData.append('full_name', fullName);
-      formData.append('email', email);
-      formData.append('phone', phone);
-      if (photoFile) {
-        formData.append('profile_image', photoFile);
-      } else if (removePhoto) {
-        formData.append('remove_profile_image', 'true');
-      }
-      await api.patch('/auth/profile/', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      setPhotoFile(null);
-      setRemovePhoto(false);
+      await api.patch('/auth/profile/', { full_name: fullName, email, phone });
       await refreshUser();
       showToast('Profile updated!', 'success');
     } catch (err) {
@@ -235,6 +239,7 @@ export const SettingsPage: React.FC = () => {
               <img
                 src={photoPreview}
                 alt={fullName || 'Profile'}
+                onError={() => setPhotoPreview(null)}
                 className="h-16 w-16 rounded-full object-cover border-2 border-emerald-500/40 shrink-0"
               />
             ) : (
@@ -246,10 +251,11 @@ export const SettingsPage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-1.5 text-xs font-semibold cursor-pointer hover:border-emerald-500/50 transition">
                   <Camera className="h-3.5 w-3.5 text-emerald-500" />
-                  <span>{photoPreview ? 'Change Photo' : 'Add Photo (Optional)'}</span>
+                  <span>{photoUploading ? 'Uploading...' : photoPreview ? 'Change Photo' : 'Add Photo (Optional)'}</span>
                   <input
                     type="file"
                     accept="image/*"
+                    disabled={photoUploading}
                     className="hidden"
                     onChange={handlePhotoChange}
                   />
@@ -257,6 +263,7 @@ export const SettingsPage: React.FC = () => {
                 {photoPreview && (
                   <button
                     type="button"
+                    disabled={photoUploading}
                     onClick={handleRemovePhoto}
                     className="rounded-xl border border-rose-300 dark:border-rose-500/30 px-2.5 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition"
                   >
@@ -264,7 +271,7 @@ export const SettingsPage: React.FC = () => {
                   </button>
                 )}
               </div>
-              <p className="text-[11px] text-slate-400">PNG, JPG or WebP up to 5 MB</p>
+              <p className="text-[11px] text-slate-400">PNG, JPG or WebP up to 5 MB (auto-saved)</p>
             </div>
           </div>
           <input

@@ -15,6 +15,11 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenAddExpense,
 }) => {
   const { user, financialProfile, logout } = useAuth();
+  const [avatarError, setAvatarError] = React.useState(false);
+
+  React.useEffect(() => {
+    setAvatarError(false);
+  }, [user?.profile_image]);
 
   return (
     <header className="sticky top-0 z-30 h-16 border-b border-slate-200 dark:border-charcoal-800 bg-white/85 dark:bg-charcoal-950/85 backdrop-blur-md px-4 lg:px-8 flex items-center justify-between gap-4 no-print">
@@ -54,10 +59,11 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         <div className="hidden sm:flex items-center gap-2.5 pl-2 border-l border-slate-200 dark:border-charcoal-800">
-          {user?.profile_image ? (
+          {user?.profile_image && !avatarError ? (
             <img
               src={user.profile_image}
               alt={user.full_name}
+              onError={() => setAvatarError(true)}
               className="h-8 w-8 rounded-full object-cover border border-emerald-500/30"
             />
           ) : (
