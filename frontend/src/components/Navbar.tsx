@@ -54,9 +54,17 @@ export const Navbar: React.FC<NavbarProps> = ({
         </button>
 
         <div className="hidden sm:flex items-center gap-2.5 pl-2 border-l border-slate-200 dark:border-charcoal-800">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-400">
-            {(user?.full_name || 'U').charAt(0).toUpperCase()}
-          </div>
+          {user?.profile_image ? (
+            <img
+              src={user.profile_image}
+              alt={user.full_name}
+              className="h-8 w-8 rounded-full object-cover border border-emerald-500/30"
+            />
+          ) : (
+            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-bold text-emerald-600 dark:text-emerald-400">
+              {(user?.full_name || 'U').charAt(0).toUpperCase()}
+            </div>
+          )}
           <div className="text-left leading-tight">
             <div className="text-xs font-semibold text-slate-900 dark:text-white max-w-[120px] truncate">
               {user?.full_name}

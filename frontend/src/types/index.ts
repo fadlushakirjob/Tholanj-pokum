@@ -8,6 +8,7 @@ export interface User {
   email: string;
   full_name: string;
   phone: string;
+  profile_image: string | null;
   date_joined: string;
   onboarding_completed: boolean;
 }

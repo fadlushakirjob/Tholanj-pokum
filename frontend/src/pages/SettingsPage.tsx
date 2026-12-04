@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Bell, Lock, LogOut, Palette, Shield, Sparkles, Trash2, User, Wallet } from 'lucide-react';
+import { Bell, Camera, Lock, LogOut, Palette, Shield, Sparkles, Trash2, User, Wallet } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
@@ -16,6 +16,9 @@ export const SettingsPage: React.FC = () => {
   const [fullName, setFullName] = useState(user?.full_name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(user?.profile_image || null);
+  const [removePhoto, setRemovePhoto] = useState(false);
 
   // Password
   const [oldPassword, setOldPassword] = useState('');
@@ -52,6 +55,9 @@ export const SettingsPage: React.FC = () => {
       setFullName(user.full_name);
       setEmail(user.email);
       setPhone(user.phone || '');
+      if (!photoFile && !removePhoto) {
+        setPhotoPreview(user.profile_image || null);
+      }
     }
     if (financialProfile) {
       setSalary(financialProfile.monthly_salary);
@@ -67,10 +73,41 @@ export const SettingsPage: React.FC = () => {
     }
   }, [user, financialProfile]);
 
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      showToast('Profile photo must be 5 MB or smaller.', 'warning');
+      return;
+    }
+    setPhotoFile(file);
+    setRemovePhoto(false);
+    setPhotoPreview(URL.createObjectURL(file));
+  };
+
+  const handleRemovePhoto = () => {
+    setPhotoFile(null);
+    setPhotoPreview(null);
+    setRemovePhoto(true);
+  };
+
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      await api.patch('/auth/profile/', { full_name: fullName, email, phone });
+      const formData = new FormData();
+      formData.append('full_name', fullName);
+      formData.append('email', email);
+      formData.append('phone', phone);
+      if (photoFile) {
+        formData.append('profile_image', photoFile);
+      } else if (removePhoto) {
+        formData.append('remove_profile_image', 'true');
+      }
+      await api.patch('/auth/profile/', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      setPhotoFile(null);
+      setRemovePhoto(false);
       await refreshUser();
       showToast('Profile updated!', 'success');
     } catch (err) {
@@ -190,8 +227,46 @@ export const SettingsPage: React.FC = () => {
           className="rounded-2xl border border-slate-200 dark:border-charcoal-800 bg-white dark:bg-charcoal-900 p-5 space-y-4"
         >
           <h2 className="text-base font-bold flex items-center gap-2">
-            <User className="h-4 w-4 text-emerald-400" /> Profile
+            <User className="h-4 w-4 text-emerald-500 dark:text-emerald-400" /> Profile
           </h2>
+
+          <div className="flex items-center gap-4">
+            {photoPreview ? (
+              <img
+                src={photoPreview}
+                alt={fullName || 'Profile'}
+                className="h-16 w-16 rounded-full object-cover border-2 border-emerald-500/40 shrink-0"
+              />
+            ) : (
+              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xl font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+                {(fullName || 'U').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 dark:border-charcoal-700 bg-slate-50 dark:bg-charcoal-950 px-3 py-1.5 text-xs font-semibold cursor-pointer hover:border-emerald-500/50 transition">
+                  <Camera className="h-3.5 w-3.5 text-emerald-500" />
+                  <span>{photoPreview ? 'Change Photo' : 'Add Photo (Optional)'}</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={handlePhotoChange}
+                  />
+                </label>
+                {photoPreview && (
+                  <button
+                    type="button"
+                    onClick={handleRemovePhoto}
+                    className="rounded-xl border border-rose-300 dark:border-rose-500/30 px-2.5 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition"
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
+              <p className="text-[11px] text-slate-400">PNG, JPG or WebP up to 5 MB</p>
+            </div>
+          </div>
           <input
             required
             value={fullName}

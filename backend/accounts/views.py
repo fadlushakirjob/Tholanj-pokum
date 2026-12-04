@@ -5,6 +5,7 @@ from django.core.mail import send_mail
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 from rest_framework import permissions, status
+from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import TokenError
@@ -90,19 +91,37 @@ class LogoutView(APIView):
 
 
 class ProfileView(APIView):
-    """Retrieve or update the authenticated user's profile."""
+    """Retrieve or update the authenticated user's profile and optional profile photo."""
 
     permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get(self, request):
         FinancialProfile.objects.get_or_create(user=request.user)
-        return Response(UserProfileSerializer(request.user).data)
+        return Response(UserProfileSerializer(request.user, context={'request': request}).data)
 
     def patch(self, request):
-        serializer = UserProfileSerializer(request.user, data=request.data, partial=True)
+        old_image = request.user.profile_image
+        remove_flag = str(request.data.get('remove_profile_image', '')).lower() in ('true', '1', 'yes')
+
+        serializer = UserProfileSerializer(
+            request.user,
+            data=request.data,
+            partial=True,
+            context={'request': request},
+        )
         serializer.is_valid(raise_exception=True)
-        serializer.save()
-        return Response(serializer.data)
+        user = serializer.save()
+
+        if remove_flag and not request.FILES.get('profile_image'):
+            if old_image:
+                old_image.delete(save=False)
+            user.profile_image = None
+            user.save(update_fields=['profile_image'])
+        elif request.FILES.get('profile_image') and old_image and old_image.name != user.profile_image.name:
+            old_image.delete(save=False)
+
+        return Response(UserProfileSerializer(user, context={'request': request}).data)
 
 
 class ChangePasswordView(APIView):

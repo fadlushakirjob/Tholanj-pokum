@@ -1,4 +1,7 @@
+import io
+from PIL import Image
 from django.contrib.auth import get_user_model
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import override_settings
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -7,6 +10,35 @@ User = get_user_model()
 
 
 class AuthenticationAndPermissionsTests(APITestCase):
+    def test_profile_photo_upload_and_removal(self):
+        user = User.objects.create_user(
+            email='photo@example.com',
+            full_name='Photo User',
+            password='StrongPassword123!',
+        )
+        self.client.force_authenticate(user=user)
+
+        buf = io.BytesIO()
+        Image.new('RGB', (16, 16), color='green').save(buf, format='PNG')
+        buf.seek(0)
+        upload = SimpleUploadedFile('avatar.png', buf.read(), content_type='image/png')
+
+        up_resp = self.client.patch(
+            '/api/auth/profile/',
+            {'profile_image': upload, 'full_name': 'Photo Updated'},
+            format='multipart',
+        )
+        self.assertEqual(up_resp.status_code, status.HTTP_200_OK)
+        self.assertIsNotNone(up_resp.data['profile_image'])
+        self.assertEqual(up_resp.data['full_name'], 'Photo Updated')
+
+        rm_resp = self.client.patch(
+            '/api/auth/profile/',
+            {'remove_profile_image': 'true'},
+            format='multipart',
+        )
+        self.assertEqual(rm_resp.status_code, status.HTTP_200_OK)
+        self.assertIsNone(rm_resp.data['profile_image'])
     @override_settings(DEBUG=True)
     def test_registration_login_refresh_and_password_reset(self):
         # Register

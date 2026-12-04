@@ -20,10 +20,16 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'email',
             'full_name',
             'phone',
+            'profile_image',
             'date_joined',
             'onboarding_completed',
         )
         read_only_fields = ('id', 'date_joined', 'onboarding_completed')
+
+    def validate_profile_image(self, value):
+        if value and value.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError('Profile photo must be 5 MB or smaller.')
+        return value
 
     def get_onboarding_completed(self, obj):
         profile = getattr(obj, 'financial_profile', None)
