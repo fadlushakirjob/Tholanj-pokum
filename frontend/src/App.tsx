@@ -22,11 +22,39 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode; requireOnboarding?: 
   children,
   requireOnboarding = true,
 }) => {
-  const { user, loading } = useAuth();
+  const { user, loading, connectionIssue, refreshUser, logout } = useAuth();
   if (loading) {
     return (
       <div className="min-h-screen bg-white dark:bg-charcoal-950 flex items-center justify-center text-sm text-emerald-600 dark:text-emerald-400">
         Loading Tholanju Pokum...
+      </div>
+    );
+  }
+  if (!user && connectionIssue) {
+    return (
+      <div className="min-h-screen bg-slate-50 dark:bg-charcoal-950 flex items-center justify-center p-4">
+        <div className="max-w-sm w-full rounded-2xl border border-slate-200 dark:border-charcoal-800 bg-white dark:bg-charcoal-900 p-6 text-center space-y-4 shadow-lg">
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            Waking up your Tholanju Pokum server...
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Your session is still saved. Click Reconnect if the server took a moment to wake up.
+          </p>
+          <div className="flex items-center justify-center gap-3">
+            <button
+              onClick={() => refreshUser()}
+              className="rounded-xl bg-emerald-500 hover:bg-emerald-600 px-4 py-2 text-xs font-semibold text-white"
+            >
+              Reconnect
+            </button>
+            <button
+              onClick={() => logout()}
+              className="rounded-xl border border-slate-300 dark:border-charcoal-700 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300"
+            >
+              Sign In Again
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

@@ -8,6 +8,7 @@ function normalizeApiBaseUrl(rawUrl?: string): string {
 const API_BASE_URL = normalizeApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
 
 export const TOKEN_STORAGE_KEY = 'tp_tokens';
+export const AUTH_EXPIRED_EVENT = 'tp:auth-expired';
 
 export interface StoredTokens {
   access: string;
@@ -33,6 +34,7 @@ export function setStoredTokens(tokens: StoredTokens | null): void {
 
 const api = axios.create({
   baseURL: API_BASE_URL,
+  timeout: 60000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -63,6 +65,28 @@ function processQueue(error: unknown, token: string | null = null) {
   failedQueue = [];
 }
 
+async function requestTokenRefresh(refreshToken: string) {
+  try {
+    return await axios.post(
+      `${API_BASE_URL}/auth/token/refresh/`,
+      { refresh: refreshToken },
+      { timeout: 60000 }
+    );
+  } catch (err) {
+    const axiosErr = err as AxiosError;
+    // Retry once on network / Render cold-start 5xx errors
+    if (!axiosErr.response || axiosErr.response.status >= 500) {
+      await new Promise((r) => setTimeout(r, 1500));
+      return axios.post(
+        `${API_BASE_URL}/auth/token/refresh/`,
+        { refresh: refreshToken },
+        { timeout: 60000 }
+      );
+    }
+    throw err;
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
@@ -80,6 +104,7 @@ api.interceptors.response.use(
     const tokens = getStoredTokens();
     if (!tokens?.refresh) {
       setStoredTokens(null);
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
       return Promise.reject(error);
     }
 
@@ -101,12 +126,14 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      const resp = await axios.post(`${API_BASE_URL}/auth/token/refresh/`, {
-        refresh: tokens.refresh,
-      });
+      // Re-read in case another tab refreshed just before us
+      const latestTokens = getStoredTokens();
+      const refreshToUse = latestTokens?.refresh || tokens.refresh;
+
+      const resp = await requestTokenRefresh(refreshToUse);
       const updatedTokens: StoredTokens = {
         access: resp.data.access,
-        refresh: resp.data.refresh || tokens.refresh,
+        refresh: resp.data.refresh || refreshToUse,
       };
       setStoredTokens(updatedTokens);
       processQueue(null, updatedTokens.access);
@@ -115,8 +142,14 @@ api.interceptors.response.use(
       }
       return api(originalRequest);
     } catch (refreshError) {
+      const axiosRefreshErr = refreshError as AxiosError;
+      const status = axiosRefreshErr.response?.status;
       processQueue(refreshError, null);
-      setStoredTokens(null);
+      // Only clear stored session when the backend explicitly rejects the refresh token (400/401)
+      if (status === 400 || status === 401) {
+        setStoredTokens(null);
+        window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+      }
       return Promise.reject(refreshError);
     } finally {
       isRefreshing = false;

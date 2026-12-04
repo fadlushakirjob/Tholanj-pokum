@@ -1,5 +1,10 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import api, { getStoredTokens, setStoredTokens, TOKEN_STORAGE_KEY } from '../services/api';
+import api, {
+  AUTH_EXPIRED_EVENT,
+  getStoredTokens,
+  setStoredTokens,
+  TOKEN_STORAGE_KEY,
+} from '../services/api';
 import { FinancialProfile, User } from '../types';
 import { useTheme } from './ThemeContext';
 
@@ -7,6 +12,7 @@ interface AuthContextValue {
   user: User | null;
   financialProfile: FinancialProfile | null;
   loading: boolean;
+  connectionIssue: boolean;
   login: (email: string, password: string) => Promise<User>;
   register: (payload: {
     full_name: string;
@@ -24,6 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [financialProfile, setFinancialProfile] = useState<FinancialProfile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [connectionIssue, setConnectionIssue] = useState(false);
   const { setTheme } = useTheme();
 
   const refreshUser = useCallback(async () => {
@@ -31,10 +38,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!tokens?.access) {
       setUser(null);
       setFinancialProfile(null);
+      setConnectionIssue(false);
       setLoading(false);
       return;
     }
 
+    setConnectionIssue(false);
     try {
       const [userResp, profResp] = await Promise.all([
         api.get<User>('/auth/profile/'),
@@ -46,9 +55,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setTheme(profResp.data.theme_preference);
       }
     } catch {
-      setStoredTokens(null);
-      setUser(null);
-      setFinancialProfile(null);
+      // Only log the user out if the API interceptor invalidated/cleared the refresh token
+      const stillHasTokens = Boolean(getStoredTokens()?.refresh);
+      if (!stillHasTokens) {
+        setUser(null);
+        setFinancialProfile(null);
+      } else {
+        // Server might be waking up or temporarily unreachable — preserve session tokens!
+        setConnectionIssue(true);
+      }
     } finally {
       setLoading(false);
     }
@@ -58,15 +73,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     refreshUser();
   }, [refreshUser]);
 
-  // Keep user state synced if another tab logs in/out with a different account
+  // Proactively refresh user session when returning to an idle tab
   useEffect(() => {
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible' && getStoredTokens()?.refresh) {
+        refreshUser();
+      }
+    };
+    const handleAuthExpired = () => {
+      setUser(null);
+      setFinancialProfile(null);
+    };
     const handleStorage = (e: StorageEvent) => {
       if (e.key === TOKEN_STORAGE_KEY) {
         refreshUser();
       }
     };
+
+    document.addEventListener('visibilitychange', handleVisibility);
+    window.addEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
     window.addEventListener('storage', handleStorage);
-    return () => window.removeEventListener('storage', handleStorage);
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      window.removeEventListener(AUTH_EXPIRED_EVENT, handleAuthExpired);
+      window.removeEventListener('storage', handleStorage);
+    };
   }, [refreshUser]);
 
   const login = async (email: string, password: string) => {
@@ -106,12 +137,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setStoredTokens(null);
       setUser(null);
       setFinancialProfile(null);
+      setConnectionIssue(false);
       setTheme('light');
     }
   };
 
   return (
-    <AuthContext.Provider value={{ user, financialProfile, loading, login, register, logout, refreshUser }}>
+    <AuthContext.Provider
+      value={{ user, financialProfile, loading, connectionIssue, login, register, logout, refreshUser }}
+    >
       {children}
     </AuthContext.Provider>
   );
