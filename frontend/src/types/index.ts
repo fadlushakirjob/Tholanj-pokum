@@ -151,6 +151,7 @@ export interface DashboardPayload {
     budget_utilization_percent: number;
     today_expenses: string;
     weekly_expenses: string;
+    daily_expense_warning?: string | null;
   };
   savings: {
     current_reported_savings: string;

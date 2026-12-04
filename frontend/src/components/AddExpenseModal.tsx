@@ -104,12 +104,16 @@ export const AddExpenseModal: React.FC<AddExpenseModalProps> = ({
       }
 
       const config = { headers: { 'Content-Type': 'multipart/form-data' } };
+      let resp;
       if (expense) {
-        await api.patch(`/expenses/${expense.id}/`, formData, config);
+        resp = await api.patch(`/expenses/${expense.id}/`, formData, config);
         showToast('Expense updated.', 'success');
       } else {
-        await api.post('/expenses/', formData, config);
+        resp = await api.post('/expenses/', formData, config);
         showToast('Expense logged!', 'success');
+      }
+      if (resp.data?.daily_warning) {
+        showToast(resp.data.daily_warning, 'warning');
       }
       onSaved();
       onClose();

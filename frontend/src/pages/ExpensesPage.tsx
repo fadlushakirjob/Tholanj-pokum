@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Plus, Receipt, Search } from 'lucide-react';
+import { AlertTriangle, Plus, Receipt, Search } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -37,6 +37,7 @@ export const ExpensesPage: React.FC = () => {
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [viewing, setViewing] = useState<Expense | null>(null);
+  const [dailyWarning, setDailyWarning] = useState<string | null>(null);
 
   const loadExpenses = useCallback(async () => {
     setLoading(true);
@@ -48,9 +49,13 @@ export const ExpensesPage: React.FC = () => {
       if (dateFrom) params.date_from = dateFrom;
       if (dateTo) params.date_to = dateTo;
 
-      const resp = await api.get('/expenses/', { params });
+      const [resp, todayRes] = await Promise.all([
+        api.get('/expenses/', { params }),
+        api.get('/expenses/today-summary/'),
+      ]);
       setExpenses(resp.data.results || []);
       setCount(resp.data.count || 0);
+      setDailyWarning(todayRes.data?.warning || null);
     } catch (err) {
       showToast(extractApiError(err, 'Failed to fetch expenses.'), 'error');
     } finally {
@@ -99,6 +104,14 @@ export const ExpensesPage: React.FC = () => {
           <Plus className="h-4 w-4" /> Add Expense
         </button>
       </div>
+
+      {/* Daily >1000 Expense Warning */}
+      {dailyWarning && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 px-4 py-3.5 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="text-sm font-medium text-amber-900 dark:text-amber-200">{dailyWarning}</div>
+        </div>
+      )}
 
       {/* Filters Bar */}
       <div className="rounded-2xl border border-slate-200 dark:border-charcoal-800 bg-white dark:bg-charcoal-900 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">

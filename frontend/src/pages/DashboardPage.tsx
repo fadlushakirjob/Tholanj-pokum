@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import {
+  AlertTriangle,
   ArrowRight,
   Calendar,
   Coins,
@@ -130,6 +131,16 @@ export const DashboardPage: React.FC = () => {
           {savings.checked_in_today ? 'Update Today’s Savings' : 'Log Savings Check-in'}
         </button>
       </div>
+
+      {/* Daily >1000 Expense Warning */}
+      {summary.daily_expense_warning && (
+        <div className="rounded-2xl border border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10 px-4 py-3.5 flex items-start gap-3">
+          <AlertTriangle className="h-5 w-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+          <div className="text-sm font-medium text-amber-900 dark:text-amber-200">
+            {summary.daily_expense_warning}
+          </div>
+        </div>
+      )}
 
       {/* Motivational Message + Streak */}
       <MotivationalMessage

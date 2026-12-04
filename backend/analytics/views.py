@@ -27,6 +27,7 @@ def _parse_year_month(request):
     return year, month
 
 from expenses.models import Expense
+from expenses.views import evaluate_daily_expense_warning
 from finance.models import FinancialProfile, Income, IncomeSourceType
 from finance.services import calculate_budget_summary, get_active_budget_period
 from notifications.models import Notification
@@ -182,6 +183,7 @@ class DashboardView(APIView):
             is_read=False,
             created_at__gte=notification_cutoff(),
         ).count()
+        _, daily_expense_warning = evaluate_daily_expense_warning(user, today)
 
         return Response({
             'profile': {
@@ -211,6 +213,7 @@ class DashboardView(APIView):
                 'budget_utilization_percent': summary['budget_utilization_percent'],
                 'today_expenses': str(today_expenses),
                 'weekly_expenses': str(weekly_expenses),
+                'daily_expense_warning': daily_expense_warning,
             },
             'savings': {
                 'current_reported_savings': str(current_savings),

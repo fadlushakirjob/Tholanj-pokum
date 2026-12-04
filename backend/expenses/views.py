@@ -3,14 +3,16 @@ import uuid
 
 from django.db import transaction
 from django.db.models import Q, Sum
+from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 import django_filters
 from rest_framework import filters, permissions, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 
-from finance.models import CategoryBudget
+from finance.models import CategoryBudget, FinancialProfile
 from finance.services import calculate_budget_summary, get_active_budget_period
 from notifications.models import NotificationCategory
 from notifications.services import (
@@ -19,8 +21,28 @@ from notifications.services import (
     update_user_streak,
 )
 from payments.models import Transaction, TransactionStatus, TransactionType
+from savings.services import format_money
 from .models import Category, Expense, ensure_default_categories
 from .serializers import CategorySerializer, ExpenseSerializer
+
+DAILY_EXPENSE_WARNING_LIMIT = Decimal('1000.00')
+
+
+def evaluate_daily_expense_warning(user, target_date):
+    """Return (day_total, warning_message_or_none) when a day's total expenses exceed 1000."""
+    day_total = (
+        Expense.objects.filter(user=user, date=target_date).aggregate(total=Sum('amount'))['total']
+        or Decimal('0.00')
+    ).quantize(Decimal('0.01'))
+    if day_total > DAILY_EXPENSE_WARNING_LIMIT:
+        profile = FinancialProfile.objects.filter(user=user).first()
+        currency = profile.currency if profile else 'INR'
+        warning_msg = (
+            f'Daily spending warning: You have spent {format_money(day_total, currency)} '
+            f'on {target_date.isoformat()}, which is more than {format_money(DAILY_EXPENSE_WARNING_LIMIT, currency)} per day!'
+        )
+        return day_total, warning_msg
+    return day_total, None
 
 
 class CategoryViewSet(viewsets.ModelViewSet):
@@ -138,17 +160,57 @@ class ExpenseViewSet(viewsets.ModelViewSet):
                         {'category_id': expense.category_id},
                     )
 
+        # Daily >1000 expense warning
+        day_total, daily_warning = evaluate_daily_expense_warning(expense.user, expense.date)
+        if daily_warning:
+            create_notification_once_per_day(
+                expense.user,
+                NotificationCategory.BUDGET_WARNING,
+                f'Daily Expense Alert ({expense.date.isoformat()})',
+                daily_warning,
+                {'date': expense.date.isoformat(), 'day_total': str(day_total)},
+            )
+
         summary = calculate_budget_summary(expense.user)
         if not summary['budget_exceeded']:
             update_user_streak(expense.user)
         sync_achievements_and_notifications(expense.user)
 
     @transaction.atomic
-    def perform_create(self, serializer):
-        expense = serializer.save(user=self.request.user)
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        expense = serializer.save(user=request.user)
         self._sync_transaction_and_alerts(expense)
+        day_total, daily_warning = evaluate_daily_expense_warning(request.user, expense.date)
+        data = dict(self.get_serializer(expense).data)
+        data['daily_total'] = str(day_total)
+        data['daily_warning'] = daily_warning
+        headers = self.get_success_headers(serializer.data)
+        return Response(data, status=status.HTTP_201_CREATED, headers=headers)
 
     @transaction.atomic
-    def perform_update(self, serializer):
+    def update(self, request, *args, **kwargs):
+        partial = kwargs.pop('partial', False)
+        instance = self.get_object()
+        serializer = self.get_serializer(instance, data=request.data, partial=partial)
+        serializer.is_valid(raise_exception=True)
         expense = serializer.save()
         self._sync_transaction_and_alerts(expense)
+        day_total, daily_warning = evaluate_daily_expense_warning(request.user, expense.date)
+        data = dict(self.get_serializer(expense).data)
+        data['daily_total'] = str(day_total)
+        data['daily_warning'] = daily_warning
+        return Response(data)
+
+    @action(detail=False, methods=['get'], url_path='today-summary')
+    def today_summary(self, request):
+        today = timezone.localdate()
+        day_total, daily_warning = evaluate_daily_expense_warning(request.user, today)
+        return Response({
+            'date': today.isoformat(),
+            'today_total': str(day_total),
+            'limit': str(DAILY_EXPENSE_WARNING_LIMIT),
+            'exceeded': daily_warning is not None,
+            'warning': daily_warning,
+        })
