@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useOutletContext } from 'react-router-dom';
-import { AlertTriangle, Plus, Receipt, Search, Trash2, X } from 'lucide-react';
+import { AlertTriangle, FileText, Plus, Receipt, Search, Trash2, X } from 'lucide-react';
 import api from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
@@ -10,6 +10,7 @@ import { AddExpenseModal } from '../components/AddExpenseModal';
 import { EmptyState } from '../components/EmptyState';
 import { ExpenseCard } from '../components/ExpenseCard';
 import { ExpenseModal } from '../components/ExpenseModal';
+import { ExpenseStatementModal } from '../components/ExpenseStatementModal';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { extractApiError, formatCurrency, formatDate } from '../utils/format';
 
@@ -36,6 +37,7 @@ export const ExpensesPage: React.FC = () => {
   const [ordering, setOrdering] = useState('-date,-time');
 
   const [addOpen, setAddOpen] = useState(false);
+  const [statementOpen, setStatementOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
   const [viewing, setViewing] = useState<Expense | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Expense | null>(null);
@@ -109,15 +111,25 @@ export const ExpensesPage: React.FC = () => {
             Track, search, filter, and attach receipts to every daily expense.
           </p>
         </div>
-        <button
-          onClick={() => {
-            setEditing(null);
-            setAddOpen(true);
-          }}
-          className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-charcoal-950 transition"
-        >
-          <Plus className="h-4 w-4" /> Add Expense
-        </button>
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setStatementOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 dark:border-charcoal-700 bg-white dark:bg-charcoal-900 hover:border-emerald-500/50 hover:bg-slate-50 dark:hover:bg-charcoal-800 px-4 py-2.5 text-sm font-semibold text-slate-800 dark:text-slate-100 transition"
+          >
+            <FileText className="h-4 w-4 text-emerald-500" /> Statement
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setEditing(null);
+              setAddOpen(true);
+            }}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-charcoal-950 transition"
+          >
+            <Plus className="h-4 w-4" /> Add Expense
+          </button>
+        </div>
       </div>
 
       {/* Daily >1000 Expense Warning */}
@@ -316,6 +328,19 @@ export const ExpensesPage: React.FC = () => {
           setAddOpen(true);
         }}
         onDelete={handleRequestDelete}
+      />
+
+      <ExpenseStatementModal
+        open={statementOpen}
+        onClose={() => setStatementOpen(false)}
+        activeFilters={{
+          search,
+          category: categoryFilter,
+          payment_method: paymentFilter,
+          date_from: dateFrom,
+          date_to: dateTo,
+          ordering,
+        }}
       />
 
       {pendingDelete &&

@@ -2,7 +2,7 @@ from decimal import Decimal
 import uuid
 
 from django.db import transaction
-from django.db.models import Q, Sum
+from django.db.models import Count, Max, Min, Q, Sum
 from django.utils import timezone
 from django_filters.rest_framework import DjangoFilterBackend
 import django_filters
@@ -213,4 +213,75 @@ class ExpenseViewSet(viewsets.ModelViewSet):
             'limit': str(DAILY_EXPENSE_WARNING_LIMIT),
             'exceeded': daily_warning is not None,
             'warning': daily_warning,
+        })
+
+    @action(detail=False, methods=['get'], url_path='statement')
+    def statement(self, request):
+        """Return an unpaginated, structured expense statement with summary totals and breakdowns."""
+        qs = self.filter_queryset(self.get_queryset())
+        agg = qs.aggregate(
+            total_amount=Sum('amount'),
+            total_count=Count('id'),
+            highest_amount=Max('amount'),
+            period_start=Min('date'),
+            period_end=Max('date'),
+        )
+        total_count = agg['total_count'] or 0
+        total_amount = (agg['total_amount'] or Decimal('0.00')).quantize(Decimal('0.01'))
+        highest_amount = (agg['highest_amount'] or Decimal('0.00')).quantize(Decimal('0.01'))
+        average_amount = (
+            (total_amount / total_count).quantize(Decimal('0.01'))
+            if total_count > 0
+            else Decimal('0.00')
+        )
+
+        category_rows = (
+            qs.values('category__name', 'category__color')
+            .annotate(amount=Sum('amount'), count=Count('id'))
+            .order_by('-amount')
+        )
+        category_breakdown = []
+        for row in category_rows:
+            cat_amt = (row['amount'] or Decimal('0.00')).quantize(Decimal('0.01'))
+            pct = float(((cat_amt / total_amount) * Decimal('100')).quantize(Decimal('0.1'))) if total_amount > 0 else 0.0
+            category_breakdown.append({
+                'name': row['category__name'] or 'Other',
+                'color': row['category__color'] or '#64748b',
+                'count': row['count'],
+                'amount': str(cat_amt),
+                'percent': pct,
+            })
+
+        payment_rows = (
+            qs.values('payment_method')
+            .annotate(amount=Sum('amount'), count=Count('id'))
+            .order_by('-amount')
+        )
+        payment_breakdown = []
+        for row in payment_rows:
+            pay_amt = (row['amount'] or Decimal('0.00')).quantize(Decimal('0.01'))
+            pct = float(((pay_amt / total_amount) * Decimal('100')).quantize(Decimal('0.1'))) if total_amount > 0 else 0.0
+            payment_breakdown.append({
+                'method': row['payment_method'] or 'other',
+                'count': row['count'],
+                'amount': str(pay_amt),
+                'percent': pct,
+            })
+
+        profile = FinancialProfile.objects.filter(user=request.user).first()
+        currency = profile.currency if profile else 'INR'
+        serialized_expenses = self.get_serializer(qs, many=True).data
+
+        return Response({
+            'currency': currency,
+            'total_count': total_count,
+            'total_amount': str(total_amount),
+            'average_amount': str(average_amount),
+            'highest_amount': str(highest_amount),
+            'period_start': agg['period_start'].isoformat() if agg['period_start'] else None,
+            'period_end': agg['period_end'].isoformat() if agg['period_end'] else None,
+            'generated_at': timezone.now().isoformat(),
+            'category_breakdown': category_breakdown,
+            'payment_breakdown': payment_breakdown,
+            'expenses': serialized_expenses,
         })

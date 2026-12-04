@@ -63,6 +63,24 @@
   .no-print {
     display: none !important;
   }
+  body.printing-statement #root {
+    display: none !important;
+  }
+  body.printing-statement .statement-print-backdrop {
+    position: static !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+  body.printing-statement .statement-print-sheet {
+    max-width: 100% !important;
+    max-height: none !important;
+    height: auto !important;
+    border: none !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
   body {
     background: #ffffff !important;
     color: #0f172a !important;

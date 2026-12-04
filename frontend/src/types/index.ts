@@ -61,6 +61,35 @@ export interface Expense {
   updated_at: string;
 }
 
+export interface ExpenseStatementCategoryBreakdown {
+  name: string;
+  color: string;
+  count: number;
+  amount: string;
+  percent: number;
+}
+
+export interface ExpenseStatementPaymentBreakdown {
+  method: string;
+  count: number;
+  amount: string;
+  percent: number;
+}
+
+export interface ExpenseStatement {
+  currency: string;
+  total_count: number;
+  total_amount: string;
+  average_amount: string;
+  highest_amount: string;
+  period_start: string | null;
+  period_end: string | null;
+  generated_at: string;
+  category_breakdown: ExpenseStatementCategoryBreakdown[];
+  payment_breakdown: ExpenseStatementPaymentBreakdown[];
+  expenses: Expense[];
+}
+
 export interface Income {
   id: number;
   source: string;
